@@ -1,0 +1,63 @@
+# =============================================================================
+# Filebeat 配置 — 多服务日志采集
+# =============================================================================
+
+filebeat.inputs:
+  - type: filestream
+    id: gateway-log
+    enabled: true
+    paths:
+      - /var/log/app/gateway.log
+    parsers:
+      - ndjson:
+          target: ""
+          add_error_key: true
+          overwrite_keys: true
+
+  - type: filestream
+    id: user-service-log
+    enabled: true
+    paths:
+      - /var/log/app/user-service.log
+    parsers:
+      - ndjson:
+          target: ""
+          add_error_key: true
+          overwrite_keys: true
+
+  - type: filestream
+    id: order-service-log
+    enabled: true
+    paths:
+      - /var/log/app/order-service.log
+    parsers:
+      - ndjson:
+          target: ""
+          add_error_key: true
+          overwrite_keys: true
+
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]
+  index: "app-logs-%{+yyyy.MM.dd}"
+
+setup.ilm.enabled: false
+setup.template.name: "app-logs"
+setup.template.pattern: "app-logs-*"
+setup.template.settings:
+  index:
+    number_of_shards: 1
+    number_of_replicas: 0
+
+processors:
+  - timestamp:
+      field: timestamp
+      target_field: "@timestamp"
+      layouts:
+        - '2006-01-02T15:04:05.999999999Z07:00'
+        - '2006-01-02T15:04:05Z07:00'
+      ignore_missing: true
+      ignore_failure: true
+
+  - drop_fields:
+      fields: ["timestamp", "agent", "ecs", "input", "log", "host"]
+      ignore_missing: true
